@@ -17,9 +17,17 @@ No accounts, no backend. Every checkbox, PYQ count, mastery slider, mistake and 
 ## Stack
 
 - Vite + React 18 + TypeScript
-- Tailwind CSS (dark-first: `#09090b` canvas, `#18181b` cards, `zinc-800` borders)
-- `lucide-react` icons, `recharts` mock-score chart
+- Tailwind CSS with a CSS-variable token layer (dark default + instant light mode)
+- `lucide-react` icons (single 1.75 stroke set), `recharts` mock-score chart
 - PWA (`manifest.json` + service worker) for offline use
+
+## Design system
+
+- **Canvas / surface:** `#0A0A0C` / `#121216` in dark, `#F8F8FA` / `#FFFFFF` in light, with hairline borders instead of heavy shadows.
+- **Type:** Plus Jakarta Sans for prose, JetBrains Mono with `tabular-nums` for every date, countdown, PYQ count, percentage and score.
+- **Accents, used sparingly:** indigo for action/active, emerald for completed/target, amber for backlog, rose for the dropped-syllabus guardrail.
+- **Theme toggle** lives in the header (and Settings → Appearance) and persists to `gate2027_theme`; an inline script applies it before first paint so there is no flash.
+- **Motion:** 200ms `cubic-bezier(0.2, 0.8, 0.2, 1)` transitions, `active:scale-[0.98]` press feedback, and a full `prefers-reduced-motion` opt-out.
 
 ## Run locally
 

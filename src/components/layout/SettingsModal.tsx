@@ -4,18 +4,16 @@ import {
   CheckCircle2,
   Database,
   Download,
+  Moon,
   RotateCcw,
   ShieldAlert,
+  Sun,
   Upload,
-  X,
 } from 'lucide-react';
 import { GateState } from '../../types';
-import {
-  downloadBackup,
-  getLegacyKeyCount,
-  getStorageBytes,
-  parseBackup,
-} from '../../data/storage';
+import { downloadBackup, getLegacyKeyCount, getStorageBytes, parseBackup } from '../../data/storage';
+import { Theme } from '../../hooks/useTheme';
+import { Sheet } from '../ui/Sheet';
 
 interface SettingsModalProps {
   open: boolean;
@@ -23,6 +21,8 @@ interface SettingsModalProps {
   state: GateState;
   onImport: (state: GateState) => void;
   onReset: () => void;
+  theme: Theme;
+  onSetTheme: (theme: Theme) => void;
 }
 
 type Feedback = { type: 'success' | 'error'; text: string } | null;
@@ -33,12 +33,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   state,
   onImport,
   onReset,
+  theme,
+  onSetTheme,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
-
-  if (!open) return null;
 
   const legacyKeys = getLegacyKeyCount();
   const storageKb = (getStorageBytes() / 1024).toFixed(1);
@@ -46,7 +46,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const handleExport = () => {
     downloadBackup(state);
-    setFeedback({ type: 'success', text: 'Backup downloaded. Keep it in Drive/iCloud.' });
+    setFeedback({ type: 'success', text: 'Backup downloaded — keep it in Drive or iCloud.' });
   };
 
   const handleFile = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -58,7 +58,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       const result = parseBackup(String(reader.result));
       if (result.ok) {
         onImport(result.state);
-        setFeedback({ type: 'success', text: `Imported "${file.name}" successfully.` });
+        setFeedback({ type: 'success', text: `Imported "${file.name}".` });
         setConfirmReset(false);
       } else {
         setFeedback({ type: 'error', text: result.error });
@@ -79,59 +79,72 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-      onClick={onClose}
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Backup & settings"
+      description="Everything is stored on this device. Export a JSON snapshot to move it."
     >
-      <div
-        className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-zinc-800 bg-[#18181b] p-5 shadow-2xl sm:rounded-2xl sm:p-6"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4">
-          <div>
-            <h2 className="text-lg font-semibold text-zinc-100">Backup & Settings</h2>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              Everything is stored locally on this device. Export a JSON snapshot to move it.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-            aria-label="Close settings"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
-              <Database className="h-3.5 w-3.5 text-emerald-400" />
-              Storage used
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="inset px-3 py-2.5">
+            <div className="flex items-center gap-1.5">
+              <Database className="h-3.5 w-3.5 text-accent" />
+              <span className="eyebrow">Storage used</span>
             </div>
-            <div className="mt-1 font-mono text-base font-semibold text-zinc-100">{storageKb} KB</div>
+            <div className="num mt-1 text-[15px] font-bold text-ink">{storageKb} KB</div>
           </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
-            <div className="text-[11px] text-zinc-500">Days tracked</div>
-            <div className="mt-1 font-mono text-base font-semibold text-zinc-100">
-              {progressDays} <span className="text-xs font-normal text-zinc-500">/ 33</span>
+          <div className="inset px-3 py-2.5">
+            <span className="eyebrow">Days tracked</span>
+            <div className="num mt-1 text-[15px] font-bold text-ink">
+              {progressDays}
+              <span className="text-[11px] font-medium text-faint"> / 33</span>
             </div>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-          <button type="button" onClick={handleExport} className="war-btn-primary flex-1">
+        <div className="rounded-control border border-hairline px-3 py-2.5">
+          <span className="eyebrow">Appearance</span>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSetTheme('dark')}
+              className={`smooth inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border text-[12px] font-semibold active:scale-[0.98] ${
+                theme === 'dark'
+                  ? 'border-accent-border bg-accent-soft text-accent'
+                  : 'border-hairline bg-inset text-muted'
+              }`}
+            >
+              <Moon className="h-3.5 w-3.5" />
+              Dark
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetTheme('light')}
+              className={`smooth inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[10px] border text-[12px] font-semibold active:scale-[0.98] ${
+                theme === 'light'
+                  ? 'border-accent-border bg-accent-soft text-accent'
+                  : 'border-hairline bg-inset text-muted'
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5" />
+              Light
+            </button>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <button type="button" onClick={handleExport} className="btn flex-1">
             <Download className="h-4 w-4" />
-            Export JSON
+            Export
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="war-btn-secondary flex-1"
+            className="btn-ghost flex-1"
           >
             <Upload className="h-4 w-4" />
-            Import JSON
+            Import
           </button>
           <input
             ref={fileInputRef}
@@ -142,20 +155,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           />
         </div>
 
-        <div className="mt-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="rounded-control border border-danger-border bg-danger-soft px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-sm font-medium text-zinc-200">Reset progress</div>
-              <p className="text-[11px] text-zinc-500">
-                Clears checkboxes, PYQ counts, mastery, mistakes and mocks.
+              <div className="text-[12.5px] font-semibold text-ink">Reset progress</div>
+              <p className="text-[11px] text-muted">
+                Clears checkboxes, PYQs, mastery, mistakes and mocks.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {confirmReset && (
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+                  className="btn-ghost h-9 min-h-[36px] px-2.5 text-[11.5px]"
                 >
                   Cancel
                 </button>
@@ -163,10 +176,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={handleReset}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`smooth inline-flex h-9 min-h-[36px] items-center gap-1.5 rounded-control px-2.5 text-[11.5px] font-semibold active:scale-[0.97] ${
                   confirmReset
-                    ? 'bg-rose-500 text-white hover:bg-rose-400'
-                    : 'border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                    ? 'bg-danger text-white'
+                    : 'border border-danger-border bg-card text-danger'
                 }`}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -177,53 +190,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {legacyKeys > 0 && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5 text-[11px] text-amber-200/90">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <div className="flex items-start gap-2 rounded-control border border-warn-border bg-warn-soft px-3 py-2 text-[11px] leading-relaxed text-muted">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warn" />
             <span>
-              {legacyKeys} legacy <span className="font-mono">warroom:*</span> keys detected from the
-              old app. They are ignored and never read — clear site data to remove them.
+              {legacyKeys} legacy key(s) from the previous app are present. They are ignored — clear
+              site data if you want them gone.
             </span>
           </div>
         )}
 
-        <div className="mt-4 rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-3.5">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            Keyboard shortcuts
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-zinc-400">
+        <div className="rounded-control border border-hairline px-3 py-2.5">
+          <span className="eyebrow">Keyboard</span>
+          <div className="mt-1.5 space-y-1 text-[11.5px] text-muted">
             <div className="flex items-center justify-between">
               <span>Switch views</span>
-              <span className="font-mono text-zinc-200">
-                <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5">1</kbd> –{' '}
-                <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5">5</kbd>
-              </span>
+              <span className="num text-ink">1 – 5</span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Close modal</span>
-              <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-zinc-200">
-                Esc
-              </kbd>
+              <span>Close panels</span>
+              <span className="num text-ink">Esc</span>
             </div>
           </div>
         </div>
 
         {feedback && (
           <div
-            className={`mt-4 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+            className={`flex items-start gap-2 rounded-control border px-3 py-2 text-[11.5px] ${
               feedback.type === 'success'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                ? 'border-success-border bg-success-soft text-success'
+                : 'border-danger-border bg-danger-soft text-danger'
             }`}
           >
             {feedback.type === 'success' ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             ) : (
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             )}
             <span>{feedback.text}</span>
           </div>
         )}
       </div>
-    </div>
+    </Sheet>
   );
 };

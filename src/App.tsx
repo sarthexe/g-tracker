@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertBanner } from './components/AlertBanner';
 import { CalendarView } from './components/calendar/CalendarView';
-import { DesktopSidebar, MobileHeaderAndTabs, NAV_ITEMS } from './components/layout/Navigation';
+import { AppHeader, NAV_ITEMS } from './components/layout/AppHeader';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { MistakesView } from './components/mistakes/MistakesView';
 import { Phase2View } from './components/plan/Phase2View';
@@ -9,6 +9,7 @@ import { SyllabusView } from './components/syllabus/SyllabusView';
 import { TodayView } from './components/today/TodayView';
 import { DAY_PLANS, GATE_EXAM_DATE, GOAPS_ALERT } from './data/gateSchedule';
 import { useGateStore } from './hooks/useGateStore';
+import { useTheme } from './hooks/useTheme';
 import { ViewId } from './types';
 import { daysUntil, getTodayISO } from './utils/date';
 
@@ -28,11 +29,13 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export const App: React.FC = () => {
   const store = useGateStore();
+  const { theme, toggleTheme, setTheme } = useTheme();
   const [activeView, setActiveView] = useState<ViewId>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => clampToSprint(getTodayISO()));
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const daysToExam = useMemo(() => daysUntil(GATE_EXAM_DATE), []);
+  const phaseLabel = getTodayISO() <= '2026-12-31' ? 'Phase 1 · Dec Sprint' : 'Phase 2 · Mock Sprint';
 
   const showGoapsAlert =
     !store.state.alertDismissed && getTodayISO() <= GOAPS_ALERT.lastVisibleDate;
@@ -47,7 +50,6 @@ export const App: React.FC = () => {
     setActiveView('today');
   };
 
-  // Keyboard shortcuts: 1–5 switch views, Esc closes the modal.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -71,42 +73,46 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [settingsOpen]);
 
-  const navProps = {
-    activeView,
-    onSelectView: setActiveView,
-    onOpenSettings: () => setSettingsOpen(true),
-    daysToExam,
-  };
-
   return (
-    <div className="flex min-h-screen flex-col bg-[#09090b] text-zinc-100 md:flex-row">
-      <DesktopSidebar {...navProps} />
-      <MobileHeaderAndTabs {...navProps} />
+    <div className="min-h-screen bg-canvas">
+      <AppHeader
+        activeView={activeView}
+        onSelectView={setActiveView}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenPhase2={() => setActiveView('phase2')}
+        daysToExam={daysToExam}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        phaseLabel={phaseLabel}
+      />
 
-      <main className="flex-1 overflow-x-hidden px-4 pb-24 pt-5 sm:px-6 md:px-8 md:pb-12 md:pt-7">
-        <div className="mx-auto w-full max-w-3xl">
-          <AlertBanner visible={showGoapsAlert} onDismiss={store.actions.dismissAlert} />
+      <main className="mx-auto w-full max-w-workspace px-4 pb-28 pt-4 sm:px-6 md:pb-12 md:pt-6">
+        <AlertBanner visible={showGoapsAlert} onDismiss={store.actions.dismissAlert} />
 
-          {activeView === 'today' && (
-            <TodayView
-              store={store}
-              selectedDate={selectedDate}
-              onChangeDate={setSelectedDate}
-              onJumpToToday={jumpToToday}
-              onOpenPhase2={() => setActiveView('phase2')}
-            />
-          )}
+        {activeView === 'today' && (
+          <TodayView
+            store={store}
+            selectedDate={selectedDate}
+            onChangeDate={setSelectedDate}
+            onJumpToToday={jumpToToday}
+            onOpenPhase2={() => setActiveView('phase2')}
+            phaseLabel={phaseLabel}
+          />
+        )}
 
-          {activeView === 'calendar' && (
-            <CalendarView store={store} onSelectDate={openDate} />
-          )}
+        {activeView === 'calendar' && (
+          <CalendarView
+            store={store}
+            onSelectDate={openDate}
+            onOpenPhase2={() => setActiveView('phase2')}
+          />
+        )}
 
-          {activeView === 'syllabus' && <SyllabusView store={store} />}
+        {activeView === 'syllabus' && <SyllabusView store={store} />}
 
-          {activeView === 'mistakes' && <MistakesView store={store} />}
+        {activeView === 'mistakes' && <MistakesView store={store} />}
 
-          {activeView === 'phase2' && <Phase2View store={store} />}
-        </div>
+        {activeView === 'phase2' && <Phase2View store={store} />}
       </main>
 
       <SettingsModal
@@ -115,6 +121,8 @@ export const App: React.FC = () => {
         state={store.state}
         onImport={store.actions.importState}
         onReset={store.actions.resetProgress}
+        theme={theme}
+        onSetTheme={setTheme}
       />
     </div>
   );

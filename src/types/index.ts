@@ -35,7 +35,8 @@ export interface DayPlan {
   week: 1 | 2 | 3 | 4 | 5;
   dayType: DayType;
   subject: string;
-  topic: string;
+  headline: string;
+  subtopics: string[];
   deliverable: string;
   gaDrill: string;
   pyqTarget: number;

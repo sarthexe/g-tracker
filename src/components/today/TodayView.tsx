@@ -11,12 +11,17 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { DAY_PLANS, getWeekMeta, SPRINT_START_DATE } from '../../data/gateSchedule';
+import { DAY_PLANS, SPRINT_START_DATE } from '../../data/gateSchedule';
 import { BACKLOG_RULE, CALCULATOR_RULE } from '../../data/gateSyllabus';
 import { GateStore } from '../../hooks/useGateStore';
 import { AccuracyTag } from '../../types';
 import { formatLongDate, formatShortDate, getTodayISO } from '../../utils/date';
-import { getBacklogDays, getProgress, getSprintDayNumber, resolveBlocks } from '../../utils/selectors';
+import {
+  getBacklogDays,
+  getProgress,
+  getSprintDayNumber,
+  resolveBlocks,
+} from '../../utils/selectors';
 
 interface TodayViewProps {
   store: GateStore;
@@ -24,26 +29,17 @@ interface TodayViewProps {
   onChangeDate: (date: string) => void;
   onJumpToToday: () => void;
   onOpenPhase2: () => void;
+  phaseLabel: string;
 }
 
 const ACCURACY_META: Record<AccuracyTag, { label: string; className: string }> = {
-  untagged: {
-    label: 'Tag accuracy',
-    className: 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-zinc-200',
-  },
-  high: {
-    label: 'Accurate',
-    className: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-  },
-  mixed: {
-    label: 'Mixed',
-    className: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  },
-  low: {
-    label: 'Guessed / weak',
-    className: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-  },
+  untagged: { label: 'Tag accuracy', className: 'text-faint hover:text-ink' },
+  high: { label: 'Accurate', className: 'text-success' },
+  mixed: { label: 'Mixed', className: 'text-warn' },
+  low: { label: 'Weak', className: 'text-danger' },
 };
+
+const SEGMENTS = 20;
 
 export const TodayView: React.FC<TodayViewProps> = ({
   store,
@@ -51,6 +47,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onChangeDate,
   onJumpToToday,
   onOpenPhase2,
+  phaseLabel,
 }) => {
   const today = getTodayISO();
   const plan = DAY_PLANS.find((item) => item.date === selectedDate);
@@ -68,34 +65,34 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
   if (!plan) {
     return (
-      <div className="space-y-5">
-        <PageHeader
+      <div className="space-y-4">
+        <DateNav
           date={selectedDate}
           onPrev={() => shiftDay(-1)}
           onNext={() => shiftDay(1)}
           onJump={onJumpToToday}
           disablePrev={isFirst}
           disableNext={isLast}
+          isToday={false}
+          dayLabel=""
         />
-        <div className="war-card p-6 text-center">
-          <Crosshair className="mx-auto h-7 w-7 text-zinc-600" />
-          <h2 className="mt-2 text-sm font-medium text-zinc-200">
-            No December sprint plan for this date
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500">
-            The seeded sprint covers {formatShortDate(SPRINT_START_DATE)} → Dec 31. January onwards
+        <div className="card p-8 text-center">
+          <Crosshair className="mx-auto h-6 w-6 text-faint" />
+          <h2 className="mt-2 text-[15px] font-semibold text-ink">Nothing scheduled here</h2>
+          <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-muted">
+            The seeded sprint runs {formatShortDate(SPRINT_START_DATE)} → Dec 31. January onwards
             follows the Phase 2 mock sprint.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
               type="button"
               onClick={() => onChangeDate(DAY_PLANS[0].date)}
-              className="war-btn-secondary text-xs"
+              className="btn-ghost"
             >
-              Go to sprint start
+              Sprint start
             </button>
-            <button type="button" onClick={onOpenPhase2} className="war-btn-primary text-xs">
-              Open Phase 2 plan
+            <button type="button" onClick={onOpenPhase2} className="btn">
+              Phase 2 plan
             </button>
           </div>
         </div>
@@ -103,115 +100,70 @@ export const TodayView: React.FC<TodayViewProps> = ({
     );
   }
 
-  const week = getWeekMeta(plan.week);
   const blocks = resolveBlocks(plan);
   const progress = getProgress(store.state, plan.date);
   const completedCount = blocks.filter((block) =>
     progress.completedBlocks.includes(block.key)
   ).length;
   const dayNumber = getSprintDayNumber(plan.date);
+  const completionPct = blocks.length > 0 ? Math.round((completedCount / blocks.length) * 100) : 0;
+
   const pyqPct =
     plan.pyqTarget > 0 ? Math.min(100, Math.round((progress.pyqSolved / plan.pyqTarget) * 100)) : 0;
+  const targetHit = progress.pyqSolved >= plan.pyqTarget;
+  const filledSegments = Math.min(SEGMENTS, Math.round((pyqPct / 100) * SEGMENTS));
   const accuracy = ACCURACY_META[progress.accuracy];
 
   return (
-    <div className="space-y-5">
-      <PageHeader
+    <div className="space-y-4">
+      <div className="flex items-center justify-between md:hidden">
+        <button
+          type="button"
+          onClick={onOpenPhase2}
+          className="smooth inline-flex min-h-[32px] items-center gap-1 whitespace-nowrap rounded-full border border-hairline bg-inset px-2.5 text-[11px] font-semibold text-muted active:scale-[0.97]"
+          aria-label="Open Phase 2 plan"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+          {phaseLabel}
+          <ChevronRight className="h-3 w-3 text-faint" />
+        </button>
+        <span className="num text-[10.5px] uppercase tracking-[0.08em] text-faint">IST</span>
+      </div>
+
+      <DateNav
         date={selectedDate}
         onPrev={() => shiftDay(-1)}
         onNext={() => shiftDay(1)}
         onJump={onJumpToToday}
         disablePrev={isFirst}
         disableNext={isLast}
-        trailing={
-          <div className="flex items-center gap-1.5">
-            <span className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 font-mono text-[10px] text-zinc-400">
-              Day {dayNumber}/33
-            </span>
-            {selectedDate === today && (
-              <span className="rounded-md bg-emerald-500/15 px-2 py-1 font-mono text-[10px] font-medium text-emerald-300">
-                TODAY
-              </span>
-            )}
-          </div>
-        }
+        isToday={selectedDate === today}
+        dayLabel={`Day ${dayNumber} / 33`}
       />
 
-      {/* Day header card */}
-      <section className="war-card overflow-hidden">
-        <div className="border-b border-zinc-800/80 px-4 py-3 sm:px-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-violet-300">
-              Week {plan.week}
-            </span>
-            <span className="text-xs text-zinc-400">{week.title}</span>
-            <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-              {plan.dayType === 'weekend' ? 'Weekend · 8–9 hrs' : 'Weekday · 3.5–4 hrs'}
-            </span>
-          </div>
-
-          <h2 className="mt-2 text-lg font-semibold leading-snug text-zinc-100 sm:text-xl">
-            {plan.subject}
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-zinc-300">{plan.topic}</p>
-
-          {plan.startNote && (
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-300">
-              <Sparkles className="h-3 w-3" />
-              {plan.startNote}
-            </div>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 divide-y divide-zinc-800/70 sm:grid-cols-2 sm:divide-y-0">
-          <div className="px-4 py-3 sm:border-r sm:border-zinc-800/70 sm:px-5">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-              Deliverable
-            </div>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-200">{plan.deliverable}</p>
-          </div>
-          <div className="px-4 py-3 sm:px-5">
-            <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-              GA drill
-            </div>
-            <p className="mt-1 text-xs text-zinc-200">{plan.gaDrill}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-                Target {plan.pyqTarget} PYQs
-              </span>
-              <span className="inline-flex items-center gap-1 rounded border border-emerald-500/25 bg-emerald-500/[0.08] px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
-                <Calculator className="h-2.5 w-2.5" />
-                {CALCULATOR_RULE}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Backlog guardrail */}
       {backlog.length > 1 && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-3.5 py-3">
+        <div className="rounded-control border border-warn-border bg-warn-soft px-3.5 py-3">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            <div>
-              <div className="text-sm font-medium text-amber-200">
-                Backlog breach: {backlog.length} previous days incomplete
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-ink">
+                {backlog.length} previous days incomplete
               </div>
-              <p className="mt-0.5 text-xs leading-relaxed text-amber-200/80">{BACKLOG_RULE}</p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {backlog.slice(0, 5).map((item) => (
+              <p className="mt-0.5 text-[12px] leading-relaxed text-muted">{BACKLOG_RULE}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {backlog.slice(0, 4).map((item) => (
                   <button
                     key={item.date}
                     type="button"
                     onClick={() => onChangeDate(item.date)}
-                    className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-200 hover:bg-amber-500/20"
+                    className="smooth rounded-full border border-warn-border bg-card px-2.5 py-1 text-[11px] font-medium text-ink hover:border-warn active:scale-[0.97]"
                   >
-                    {formatShortDate(item.date)}
+                    Open {formatShortDate(item.date)}
                   </button>
                 ))}
-                {backlog.length > 5 && (
-                  <span className="font-mono text-[10px] text-amber-200/70">
-                    +{backlog.length - 5} more
+                {backlog.length > 4 && (
+                  <span className="self-center text-[11px] text-muted">
+                    +{backlog.length - 4} more
                   </span>
                 )}
               </div>
@@ -220,178 +172,276 @@ export const TodayView: React.FC<TodayViewProps> = ({
         </div>
       )}
 
-      {/* Time blocks */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium text-zinc-200">Time blocks</h3>
-          <span className="font-mono text-xs text-zinc-500">
-            <span className="text-emerald-400">{completedCount}</span>/{blocks.length} done
-          </span>
-        </div>
+      {/* Hero focus card */}
+      <section className="card relative overflow-hidden">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-56"
+          style={{
+            background:
+              'radial-gradient(70% 100% at 50% 0%, var(--wash) 0%, transparent 72%)',
+          }}
+        />
 
-        <div className="space-y-2">
-          {blocks.map((block) => {
-            const checked = progress.completedBlocks.includes(block.key);
-            return (
-              <button
-                key={block.key}
-                type="button"
-                onClick={() => store.actions.toggleBlock(plan.date, block.key)}
-                className={`flex w-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
-                  checked
-                    ? 'border-emerald-500/30 bg-emerald-500/[0.06]'
-                    : 'border-zinc-800 bg-[#18181b] hover:border-zinc-700'
-                }`}
-              >
-                <span
-                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                    checked
-                      ? 'border-emerald-500 bg-emerald-500 text-zinc-950'
-                      : 'border-zinc-700 bg-zinc-950 text-transparent'
-                  }`}
-                >
-                  <Check className="h-3.5 w-3.5 stroke-[3]" />
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span
-                      className={`text-sm font-medium ${checked ? 'text-zinc-400' : 'text-zinc-100'}`}
-                    >
-                      {block.label}
-                    </span>
-                    <span className="font-mono text-[11px] text-zinc-500">{block.window}</span>
-                    <span className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-                      {block.focus}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">{block.detail}</p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* PYQ counter */}
-      <section className="war-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-sm font-medium text-zinc-100">PYQ counter</h3>
-            </div>
-            <p className="mt-0.5 text-xs text-zinc-500">
-              GateOverflow 2010–2026 · today&apos;s topic only
-            </p>
-          </div>
-
-          <div className="flex items-baseline gap-1 font-mono">
-            <span className="text-2xl font-bold text-emerald-400">{progress.pyqSolved}</span>
-            <span className="text-sm text-zinc-500">/ {plan.pyqTarget}</span>
-          </div>
-        </div>
-
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+        {/* Completion bar on the top edge */}
+        <div className="absolute inset-x-0 top-0 h-[3px] bg-inset">
           <div
-            className={`h-full transition-all ${pyqPct >= 100 ? 'bg-emerald-400' : 'bg-emerald-500'}`}
-            style={{ width: `${pyqPct}%` }}
+            className={`h-full smooth ${completionPct === 100 ? 'bg-success' : 'bg-accent'}`}
+            style={{ width: `${completionPct}%` }}
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => store.actions.bumpPyq(plan.date, -1)}
-            className="war-btn-secondary px-2.5 py-1.5 text-xs"
-            aria-label="Decrease by one"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => store.actions.bumpPyq(plan.date, 1)}
-            className="war-btn-secondary px-3 py-1.5 font-mono text-xs"
-          >
-            +1
-          </button>
-          <button
-            type="button"
-            onClick={() => store.actions.bumpPyq(plan.date, 5)}
-            className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
-          >
-            +5
-          </button>
+        <div className="relative p-4 pt-5 sm:p-6 sm:pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="eyebrow">Week {plan.week}</span>
+              <span className="text-faint">·</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
+                {plan.subject}
+              </span>
+              <span className="chip num">{plan.dayType === 'weekend' ? '8–9 hrs' : '3.5–4 hrs'}</span>
+            </div>
+            <span className="num text-[11px] font-medium text-muted">
+              {completedCount}/{blocks.length} blocks · {completionPct}%
+            </span>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => store.actions.cycleAccuracy(plan.date)}
-            className={`ml-auto inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${accuracy.className}`}
-            title="Cycle accuracy tag: untagged → accurate → mixed → guessed"
-          >
-            <Gauge className="h-3 w-3" />
-            {accuracy.label}
-          </button>
+          <h2 className="mt-2.5 max-w-[22ch] text-[24px] font-bold leading-[1.15] tracking-[-0.025em] text-ink sm:max-w-[30ch] sm:text-[28px]">
+            {plan.headline}
+          </h2>
+
+          {plan.startNote && (
+            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-[11.5px] font-semibold text-accent">
+              <Sparkles className="h-3 w-3" />
+              {plan.startNote}
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {plan.subtopics.map((topic) => (
+              <span key={topic} className="chip">
+                {topic}
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="inset px-3 py-2.5">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-[5px] bg-accent-soft px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-accent">
+                  GA
+                </span>
+                <span className="eyebrow">Drill</span>
+              </div>
+              <p className="mt-1 text-[13px] font-medium leading-snug text-ink">{plan.gaDrill}</p>
+            </div>
+
+            <div className="inset px-3 py-2.5">
+              <span className="eyebrow">Deliverable</span>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted">{plan.deliverable}</p>
+            </div>
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="chip">
+              <Target className="h-3 w-3 text-accent" />
+              {plan.pyqTarget} PYQs today
+            </span>
+            <span className="chip">
+              <Calculator className="h-3 w-3 text-success" />
+              {CALCULATOR_RULE}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Time blocks */}
+      <section className="space-y-2">
+        <div className="flex items-baseline justify-between px-0.5">
+          <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Today&apos;s blocks</h3>
+          <span className="num text-[11.5px] text-faint">
+            {completedCount}/{blocks.length} done
+          </span>
+        </div>
+
+        {blocks.map((block) => {
+          const checked = progress.completedBlocks.includes(block.key);
+          return (
+            <button
+              key={block.key}
+              type="button"
+              onClick={() => store.actions.toggleBlock(plan.date, block.key)}
+              aria-pressed={checked}
+              className={`card smooth flex min-h-[68px] w-full items-start gap-3 p-4 text-left hover:border-hairline-strong active:scale-[0.99] ${
+                checked ? 'border-success-border bg-success-soft' : ''
+              }`}
+            >
+              <span
+                className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border smooth ${
+                  checked
+                    ? 'border-success bg-success text-white'
+                    : 'border-hairline-strong bg-inset text-transparent'
+                }`}
+              >
+                <Check className="h-3 w-3 stroke-[3]" />
+              </span>
+
+              <span className={`min-w-0 flex-1 smooth ${checked ? 'opacity-55' : ''}`}>
+                <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
+                    {block.label}
+                  </span>
+                  <span className="num text-[12px] text-faint">{block.window}</span>
+                  <span className="chip ml-auto hidden sm:inline-flex">{block.focus}</span>
+                </span>
+                <span className="mt-1 block text-[13px] leading-relaxed text-muted">
+                  {block.detail}
+                </span>
+                <span className="mt-1 block text-[11.5px] text-faint sm:hidden">{block.focus}</span>
+              </span>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* PYQ counter */}
+      <section
+        className={`card smooth p-4 ${targetHit ? 'border-success-border bg-success-soft' : ''}`}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span className="text-[13px] font-semibold text-ink">Today&apos;s PYQs</span>
+              <span className="num text-[20px] font-bold leading-none text-ink">
+                {progress.pyqSolved}
+                <span className="text-[13px] font-medium text-faint"> / {plan.pyqTarget}</span>
+              </span>
+              {targetHit && (
+                <span className="rounded-full bg-success-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-success">
+                  Target hit
+                </span>
+              )}
+            </div>
+
+            <div className="mt-2 flex gap-1">
+              {Array.from({ length: SEGMENTS }).map((_, index) => (
+                <span
+                  key={index}
+                  className={`h-2 flex-1 rounded-full smooth ${
+                    index < filledSegments
+                      ? targetHit
+                        ? 'bg-success'
+                        : 'bg-accent'
+                      : 'bg-inset'
+                  }`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => store.actions.cycleAccuracy(plan.date)}
+              className={`smooth mt-2 inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium active:scale-[0.97] ${
+                progress.accuracy === 'untagged'
+                  ? 'border-hairline bg-inset text-muted hover:text-ink'
+                  : `border-hairline bg-inset ${accuracy.className}`
+              }`}
+              title="Cycle accuracy tag: untagged → accurate → mixed → weak"
+            >
+              <Gauge className="h-3.5 w-3.5" />
+              {accuracy.label}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => store.actions.bumpPyq(plan.date, -1)}
+              className="btn-ghost w-11 min-w-[44px] px-0"
+              aria-label="Decrease PYQs by one"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => store.actions.bumpPyq(plan.date, 1)}
+              className="btn-ghost num w-14 px-0 text-[14px] font-bold"
+            >
+              +1
+            </button>
+            <button
+              type="button"
+              onClick={() => store.actions.bumpPyq(plan.date, 5)}
+              className="btn num w-14 px-0 text-[14px] font-bold"
+            >
+              +5
+            </button>
+          </div>
         </div>
       </section>
     </div>
   );
 };
 
-interface PageHeaderProps {
+interface DateNavProps {
   date: string;
   onPrev: () => void;
   onNext: () => void;
   onJump: () => void;
   disablePrev: boolean;
   disableNext: boolean;
-  trailing?: React.ReactNode;
+  isToday: boolean;
+  dayLabel: string;
 }
 
-const PageHeader: React.FC<PageHeaderProps> = ({
+const DateNav: React.FC<DateNavProps> = ({
   date,
   onPrev,
   onNext,
   onJump,
   disablePrev,
   disableNext,
-  trailing,
+  isToday,
+  dayLabel,
 }) => (
-  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-    <div>
-      <div className="flex items-center gap-2">
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-100 sm:text-2xl">
-          {formatLongDate(date)}
-        </h1>
-        {trailing}
-      </div>
-      <p className="mt-0.5 text-xs text-zinc-500">
-        Phase 1 · Office + commute mode · IST schedule
-      </p>
-    </div>
-
-    <div className="flex items-center gap-1.5">
+  <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex items-center gap-1">
       <button
         type="button"
         onClick={onPrev}
         disabled={disablePrev}
-        className="war-btn-secondary px-2 py-2 disabled:opacity-30"
+        className="icon-btn"
         aria-label="Previous day"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
-      <button type="button" onClick={onJump} className="war-btn-secondary px-3 py-2 text-xs">
-        Jump to today
-      </button>
+      <div className="px-0.5">
+        <h1 className="text-[17px] font-bold leading-tight tracking-[-0.02em] text-ink sm:text-[19px]">
+          {formatLongDate(date)}
+        </h1>
+        <div className="num text-[11px] text-faint">{dayLabel}</div>
+      </div>
       <button
         type="button"
         onClick={onNext}
         disabled={disableNext}
-        className="war-btn-secondary px-2 py-2 disabled:opacity-30"
+        className="icon-btn"
         aria-label="Next day"
       >
         <ChevronRight className="h-4 w-4" />
       </button>
+    </div>
+
+    <div className="flex items-center gap-1.5">
+      {isToday ? (
+        <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.07em] text-accent">
+          Today
+        </span>
+      ) : (
+        <button type="button" onClick={onJump} className="btn-ghost h-9 min-h-[36px] px-3 text-[12px]">
+          Jump to today
+        </button>
+      )}
     </div>
   </div>
 );

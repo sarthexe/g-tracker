@@ -107,5 +107,45 @@ export function getProjectedMarks(state: GateState) {
 export function getSyllabusCoverage(state: GateState): number {
   const values = SYLLABUS_BLUEPRINT.map((row) => state.mastery[row.key] ?? 0);
   const total = values.reduce((acc, value) => acc + value, 0);
-  return Math.round(total / (values.length * 100) * 100);
+  return Math.round((total / (values.length * 100)) * 100);
+}
+
+export interface TierProgress {
+  key: string;
+  label: string;
+  mastery: number;
+  targetMin: number;
+  targetMax: number;
+  projected: number;
+}
+
+/** Per-tier rollup used by the projected-marks gauge. */
+export function getTierProgress(state: GateState): TierProgress[] {
+  const groups: Array<{ key: string; label: string; tiers: string[] }> = [
+    { key: 'ga', label: 'General Aptitude', tiers: ['Non-negotiable'] },
+    { key: 'tier1', label: 'Tier 1', tiers: ['Tier 1'] },
+    { key: 'tier2', label: 'Tier 2', tiers: ['Tier 2'] },
+    { key: 'selective', label: 'High-Yield Only', tiers: ['Selective'] },
+  ];
+
+  return groups.map((group) => {
+    const rows = SYLLABUS_BLUEPRINT.filter((row) => group.tiers.includes(row.tier));
+    const masterySum = rows.reduce((acc, row) => acc + (state.mastery[row.key] ?? 0), 0);
+    const targetMin = rows.reduce((acc, row) => acc + row.targetMin, 0);
+    const targetMax = rows.reduce((acc, row) => acc + row.targetMax, 0);
+    const projected = rows.reduce(
+      (acc, row) =>
+        acc + ((state.mastery[row.key] ?? 0) / 100) * ((row.targetMin + row.targetMax) / 2),
+      0
+    );
+
+    return {
+      key: group.key,
+      label: group.label,
+      mastery: rows.length > 0 ? Math.round(masterySum / rows.length) : 0,
+      targetMin,
+      targetMax,
+      projected: Math.round(projected * 10) / 10,
+    };
+  });
 }
