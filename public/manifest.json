@@ -1,7 +1,7 @@
 {
-  "name": "75-Day War Room",
-  "short_name": "War Room",
-  "description": "Local-first GATE CSE 2027, C++ DSA, Running & Career transition command center.",
+  "name": "GATE CSE 2027 War Room",
+  "short_name": "GATE 2027",
+  "description": "Local-first GATE CSE 2027 execution tracker: December sprint, marks blueprint, PYQ targets and mock sprint.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#09090b",

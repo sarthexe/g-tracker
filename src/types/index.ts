@@ -1,160 +1,116 @@
-export type ViewId = 'dashboard' | 'gate' | 'habits' | 'career';
+export type ViewId = 'today' | 'calendar' | 'syllabus' | 'mistakes' | 'phase2';
 
-// --- View 1: Command Center ---
-export type PhaseId = 'phase1' | 'phase2';
-export type DayTypeId = 'weekday' | 'weekend_gf' | 'weekend_grind';
-export type ScheduleKey = 'phase1_weekday' | 'phase2_weekday' | 'weekend_gf' | 'weekend_grind';
+export type DayType = 'weekday' | 'weekend';
 
-export type BlockCategory = 'health' | 'gate' | 'dsa' | 'work' | 'commute' | 'personal' | 'project' | 'sleep';
+export type AccuracyTag = 'untagged' | 'high' | 'mixed' | 'low';
 
-export interface TimeBlock {
-  id: string;
-  startTime: string; // "HH:MM"
-  endTime: string;   // "HH:MM" (equal to startTime for cutoff milestone like 00:00)
-  title: string;
-  subtitle: string;
-  category: BlockCategory;
-}
+export type MockType = 'Subject' | 'FLT';
 
-export type ScheduleMap = Record<ScheduleKey, TimeBlock[]>;
+export type QuestionType = 'MCQ' | 'NAT' | 'MSQ';
 
-export interface NonNegotiableItem {
-  id: string;
+export type FailureReason =
+  | 'Concept Gap'
+  | 'Silly Calc'
+  | 'Missed Edge Case'
+  | 'MSQ Trap';
+
+export type SyllabusTier =
+  | 'Non-negotiable'
+  | 'Tier 1'
+  | 'Tier 2'
+  | 'Selective';
+
+export interface StudyBlockTemplate {
+  key: 'morning' | 'commute' | 'night' | 'afternoon' | 'evening';
   label: string;
+  window: string;
+  minutes: number;
+  focus: string;
 }
 
-export interface DailyHistoryEntry {
-  date: string; // YYYY-MM-DD
-  completionPct: number; // 0-100
-  blocksCompleted: number;
-  blocksTotal: number;
-  nonNegotiablesHit: number;
-  nonNegotiablesTotal: number;
+export interface DayPlan {
+  /** IST calendar date, YYYY-MM-DD */
+  date: string;
+  weekday: string;
+  week: 1 | 2 | 3 | 4 | 5;
+  dayType: DayType;
+  subject: string;
+  topic: string;
+  deliverable: string;
+  gaDrill: string;
+  pyqTarget: number;
+  startNote?: string;
 }
 
-export interface TodayState {
-  date: string; // YYYY-MM-DD
-  phase: PhaseId;
-  dayType: DayTypeId;
-  completedBlockIds: string[];
-  completedNonNegotiableIds: string[];
-}
-
-// --- View 2: GATE CSE 2027 Tracker ---
-export type GateTier = 1 | 2 | 3;
-export type SubjectStatus = 'Not Started' | 'In Progress' | 'PYQs Done' | 'Revised';
-
-export interface GateSubtopic {
-  id: string;
+export interface WeekMeta {
+  week: 1 | 2 | 3 | 4 | 5;
+  range: string;
+  domain: string;
   title: string;
-  completed: boolean;
+  focus: string;
 }
 
-export interface GateSubject {
-  id: string;
-  name: string;
-  tier: GateTier;
-  weightageMarks: number;
-  targetWindow: string;
-  status: SubjectStatus;
-  revisionPct: number; // 0-100
-  pyqsSolved: number;
-  subtopics: GateSubtopic[];
+export interface DayProgress {
+  completedBlocks: string[];
+  pyqSolved: number;
+  accuracy: AccuracyTag;
 }
-
-export type MockTestType = 'Subject' | 'Full Mock';
-export type MockShift = '9:30 AM' | '2:30 PM';
-
-export interface MockTestEntry {
-  id: string;
-  date: string; // YYYY-MM-DD
-  testName: string;
-  type: MockTestType;
-  rawMarks: number; // out of 100
-  accuracy: number; // 0-100
-  negativeMarksLost: number;
-  shift: MockShift;
-}
-
-export type MistakeTag = 'Formula Gap' | 'Silly Error' | 'MSQ Edge Case' | 'Concept Gap';
 
 export interface MistakeEntry {
   id: string;
-  createdAt: string; // YYYY-MM-DD
+  createdAt: string;
   subject: string;
-  topic: string;
-  tag: MistakeTag;
-  whatWentWrong: string;
-  ruleToRemember: string;
+  source: string;
+  questionType: QuestionType;
+  reason: FailureReason;
+  takeaway: string;
+  needsRevision: boolean;
 }
 
-// --- View 3: Morning Run & Sleep Shift ---
-export interface SleepLogEntry {
+export interface MockEntry {
   id: string;
-  date: string; // YYYY-MM-DD
-  bedtime: string; // HH:MM (24h)
-  wakeTime: string; // HH:MM (24h)
-  notes: string;
-}
-
-export interface RunLogEntry {
-  id: string;
-  date: string; // YYYY-MM-DD
-  totalMinutes: number;
-  protocol: string;
-  effort: 1 | 2 | 3 | 4 | 5;
-  notes: string;
-}
-
-export interface RunChecklistItem {
-  id: string;
-  label: string;
-  checked: boolean;
-}
-
-// --- View 4: Job Hunt & Weekend Projects ---
-export type JobStatus = 'Applied' | 'OA' | 'Interview' | 'Offer' | 'Rejected';
-
-export interface JobApplication {
-  id: string;
-  company: string;
-  role: string;
-  link: string;
-  dateApplied: string; // YYYY-MM-DD
-  status: JobStatus;
-  notes: string;
-}
-
-export interface ProjectDeliverable {
-  id: string;
-  title: string;
-  completed: boolean;
-}
-
-export interface WeekendProject {
-  id: string;
+  date: string;
   name: string;
-  repoUrl: string;
-  stack: string;
-  targetWeekend: string;
-  deliverables: ProjectDeliverable[];
+  type: MockType;
+  score: number;
+  accuracy: number;
+  attempted: number;
+  mcq: number;
+  nat: number;
+  msq: number;
 }
 
-// --- Complete Persisted Backup Payload ---
+export interface SyllabusBlueprintRow {
+  key: string;
+  subject: string;
+  weight: string;
+  targetMin: number;
+  targetMax: number;
+  tier: SyllabusTier;
+  note: string;
+}
+
+export interface Phase2Milestone {
+  id: string;
+  window: string;
+  title: string;
+  detail: string;
+  items: string[];
+}
+
+export interface GateState {
+  schemaVersion: number;
+  alertDismissed: boolean;
+  progress: Record<string, DayProgress>;
+  mastery: Record<string, number>;
+  mistakes: MistakeEntry[];
+  mocks: MockEntry[];
+  phase2Milestones: Record<string, boolean>;
+}
+
 export interface WarRoomBackup {
+  app: string;
   schemaVersion: number;
   exportedAt: string;
-  data: {
-    schedules: ScheduleMap;
-    todayState: TodayState;
-    dailyHistory: Record<string, DailyHistoryEntry>;
-    gateSubjects: GateSubject[];
-    mockTests: MockTestEntry[];
-    mistakes: MistakeEntry[];
-    sleepLogs: SleepLogEntry[];
-    runLogs: RunLogEntry[];
-    runChecklist: RunChecklistItem[];
-    jobApplications: JobApplication[];
-    weekendProjects: WeekendProject[];
-  };
+  state: GateState;
 }
