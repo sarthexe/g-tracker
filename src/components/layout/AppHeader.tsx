@@ -40,9 +40,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   <>
     <header className="sticky top-0 z-40 bg-canvas">
       <div className="mx-auto flex h-12 w-full max-w-ledger items-center justify-between gap-3 px-5 sm:px-6">
-        <span className="num text-[11px] uppercase tracking-[0.08em] text-ink">GATE CSE ’27</span>
+        <span className="flex shrink-0 items-baseline gap-2 whitespace-nowrap">
+          <span className="num text-[11px] font-medium uppercase tracking-[0.08em] text-ink">
+            G-Tracker
+          </span>
+          <span className="num hidden text-[11px] uppercase tracking-[0.08em] text-muted min-[380px]:inline">
+            / GATE CSE ’27
+          </span>
+        </span>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <span className="num text-[11px] uppercase tracking-[0.08em] text-secondary">
             {Math.max(0, daysToExam)}D LEFT
           </span>

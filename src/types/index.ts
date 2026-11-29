@@ -109,7 +109,7 @@ export interface GateState {
   phase2Milestones: Record<string, boolean>;
 }
 
-export interface WarRoomBackup {
+export interface GateBackup {
   app: string;
   schemaVersion: number;
   exportedAt: string;

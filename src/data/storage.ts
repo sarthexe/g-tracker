@@ -1,4 +1,4 @@
-import { GateState, WarRoomBackup } from '../types';
+import { GateBackup, GateState } from '../types';
 
 export const GATE_STORAGE_KEY = 'gate2027_warroom_v2';
 export const SCHEMA_VERSION = 2;
@@ -65,7 +65,7 @@ export function writeState(state: GateState): void {
   }
 }
 
-export function buildBackup(state: GateState): WarRoomBackup {
+export function buildBackup(state: GateState): GateBackup {
   return {
     app: 'gate-cse-2027-war-room',
     schemaVersion: SCHEMA_VERSION,
@@ -86,7 +86,7 @@ export function parseBackup(raw: string): { ok: true; state: GateState } | { ok:
     return { ok: false, error: 'Backup file is empty or malformed.' };
   }
 
-  const candidate = parsed as Partial<WarRoomBackup> & { data?: unknown };
+  const candidate = parsed as Partial<GateBackup> & { data?: unknown };
 
   if (candidate.app && candidate.app !== 'gate-cse-2027-war-room') {
     return { ok: false, error: 'This backup belongs to a different app.' };

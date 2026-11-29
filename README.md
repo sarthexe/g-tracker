@@ -1,6 +1,8 @@
-# GATE CSE 2027 War Room
+# G-Tracker
 
-A local-first execution tracker for a single objective: **65+ raw marks in GATE CSE 2027** (primary exam date **Feb 6, 2027**).
+A local-first study ledger for a single objective: **65+ raw marks in GATE CSE 2027** (primary exam date **Feb 6, 2027**).
+
+Formerly named *75-Day War Room* / *GATE CSE 2027 War Room*. The `localStorage` key deliberately stayed `gate2027_warroom_v2`, so existing progress carries over unchanged.
 
 No accounts, no backend. Every checkbox, PYQ count, mastery slider, mistake and mock result is written to `localStorage` the moment you tap it, so the app keeps working through a metro commute with no signal.
 

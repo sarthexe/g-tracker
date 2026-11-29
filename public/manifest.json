@@ -1,6 +1,6 @@
 {
-  "name": "GATE CSE 2027 War Room",
-  "short_name": "GATE 2027",
+  "name": "G-Tracker — GATE CSE 2027",
+  "short_name": "G-Tracker",
   "description": "Local-first study ledger for GATE CSE 2027: December sprint, marks blueprint, mistake log and mock scores.",
   "start_url": "/",
   "display": "standalone",

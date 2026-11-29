@@ -329,7 +329,7 @@ const DateRow: React.FC<DateRowProps> = ({
   isToday,
 }) => (
   <div className="mt-1.5 flex items-end justify-between gap-3">
-    <h1 className="display text-[30px] leading-[1.1] text-ink sm:text-[34px]">
+    <h1 className="display whitespace-nowrap text-[26px] leading-[1.1] text-ink sm:text-[34px]">
       {formatLongDate(date)}
     </h1>
 
