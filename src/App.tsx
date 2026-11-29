@@ -29,13 +29,12 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export const App: React.FC = () => {
   const store = useGateStore();
-  const { theme, toggleTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [activeView, setActiveView] = useState<ViewId>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => clampToSprint(getTodayISO()));
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
 
   const daysToExam = useMemo(() => daysUntil(GATE_EXAM_DATE), []);
-  const phaseLabel = getTodayISO() <= '2026-12-31' ? 'Phase 1 · Dec Sprint' : 'Phase 2 · Mock Sprint';
 
   const showGoapsAlert =
     !store.state.alertDismissed && getTodayISO() <= GOAPS_ALERT.lastVisibleDate;
@@ -55,12 +54,12 @@ export const App: React.FC = () => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (isTypingTarget(event.target)) return;
 
-      if (event.key === 'Escape' && settingsOpen) {
-        setSettingsOpen(false);
+      if (event.key === 'Escape' && dataOpen) {
+        setDataOpen(false);
         return;
       }
 
-      if (settingsOpen) return;
+      if (dataOpen) return;
 
       const index = ['1', '2', '3', '4', '5'].indexOf(event.key);
       if (index !== -1) {
@@ -71,22 +70,20 @@ export const App: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [settingsOpen]);
+  }, [dataOpen]);
 
   return (
     <div className="min-h-screen bg-canvas">
       <AppHeader
         activeView={activeView}
         onSelectView={setActiveView}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onOpenPhase2={() => setActiveView('phase2')}
+        onOpenData={() => setDataOpen(true)}
         daysToExam={daysToExam}
         theme={theme}
-        onToggleTheme={toggleTheme}
-        phaseLabel={phaseLabel}
+        onSetTheme={setTheme}
       />
 
-      <main className="mx-auto w-full max-w-workspace px-4 pb-28 pt-4 sm:px-6 md:pb-12 md:pt-6">
+      <main className="mx-auto w-full max-w-ledger px-5 pb-24 pt-5 sm:px-6 md:pb-16 md:pt-7">
         <AlertBanner visible={showGoapsAlert} onDismiss={store.actions.dismissAlert} />
 
         {activeView === 'today' && (
@@ -96,7 +93,6 @@ export const App: React.FC = () => {
             onChangeDate={setSelectedDate}
             onJumpToToday={jumpToToday}
             onOpenPhase2={() => setActiveView('phase2')}
-            phaseLabel={phaseLabel}
           />
         )}
 
@@ -116,8 +112,8 @@ export const App: React.FC = () => {
       </main>
 
       <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        open={dataOpen}
+        onClose={() => setDataOpen(false)}
         state={store.state}
         onImport={store.actions.importState}
         onReset={store.actions.resetProgress}

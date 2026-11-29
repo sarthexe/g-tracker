@@ -1,11 +1,11 @@
 {
   "name": "GATE CSE 2027 War Room",
   "short_name": "GATE 2027",
-  "description": "Local-first GATE CSE 2027 execution tracker: December sprint, marks blueprint, PYQ targets and mock sprint.",
+  "description": "Local-first study ledger for GATE CSE 2027: December sprint, marks blueprint, mistake log and mock scores.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#F5F3EE",
+  "theme_color": "#F5F3EE",
   "orientation": "portrait-primary",
   "icons": [
     {

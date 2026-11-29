@@ -23,11 +23,16 @@ No accounts, no backend. Every checkbox, PYQ count, mastery slider, mistake and 
 
 ## Design system
 
-- **Canvas / surface:** `#0A0A0C` / `#121216` in dark, `#F8F8FA` / `#FFFFFF` in light, with hairline borders instead of heavy shadows.
-- **Type:** Plus Jakarta Sans for prose, JetBrains Mono with `tabular-nums` for every date, countdown, PYQ count, percentage and score.
-- **Accents, used sparingly:** indigo for action/active, emerald for completed/target, amber for backlog, rose for the dropped-syllabus guardrail.
-- **Theme toggle** lives in the header (and Settings → Appearance) and persists to `gate2027_theme`; an inline script applies it before first paint so there is no flash.
-- **Motion:** 200ms `cubic-bezier(0.2, 0.8, 0.2, 1)` transitions, `active:scale-[0.98]` press feedback, and a full `prefers-reduced-motion` opt-out.
+Warm-paper editorial ledger, not a dashboard. Content sits directly on the canvas; hierarchy comes from typography, spacing and 1px rules rather than cards.
+
+- **Paper (default):** canvas `#F5F3EE`, subtle surface `#EBE7DF`, ink `#181715`, secondary `#5C5852`, muted `#8E8980`, rules `#DBD6CC`, accent `#C84B28`.
+- **Ink (night):** canvas `#161513`, surface `#201E1B`, ink `#EDE9E0`, secondary `#9E988E`, muted `#6E6960`, rules `#2C2925`, accent `#DF6A49`.
+- **Type:** Newsreader for page titles and the date, IBM Plex Sans for prose, IBM Plex Mono (tabular) for every count, date and metric.
+- **Accent is rationed** to the active tab underline, today's progress rule, the primary action, and critical warnings.
+- **Completion** is a solid ink checkbox with a strike-through, never a green badge. Target hits read `DONE` in mono.
+- **Measure:** a single 680px column on desktop, 20px margins on mobile, 2–4px radii, 140ms transitions.
+
+Theme choice persists in `gate2027_theme` and is applied by an inline script before first paint.
 
 ## Run locally
 

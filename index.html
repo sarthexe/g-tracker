@@ -1,37 +1,38 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="paper">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0A0A0C" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#F5F3EE" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta
       name="description"
-      content="GATE CSE 2027 War Room — a calm, local-first execution cockpit for the December sprint, high-ROI marks blueprint, and Phase 2 mock sprint."
+      content="GATE CSE 2027 War Room — a local-first study ledger for the December sprint, marks allocation and mock log."
     />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <title>GATE CSE 2027 War Room</title>
     <script>
-      // Apply the stored theme before first paint to avoid any flash.
+      // Apply the stored theme before first paint. Legacy values are migrated.
       (function () {
         try {
           var stored = localStorage.getItem('gate2027_theme');
-          var theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+          var theme = stored === 'ink' || stored === 'dark' ? 'ink' : 'paper';
+          if (stored !== theme) localStorage.setItem('gate2027_theme', theme);
           document.documentElement.setAttribute('data-theme', theme);
           document
             .querySelector('meta[name="theme-color"]')
-            .setAttribute('content', theme === 'light' ? '#F8F8FA' : '#0A0A0C');
+            .setAttribute('content', theme === 'ink' ? '#161513' : '#F5F3EE');
         } catch (error) {
-          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.setAttribute('data-theme', 'paper');
         }
       })();
     </script>

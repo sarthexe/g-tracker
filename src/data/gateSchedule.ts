@@ -15,7 +15,7 @@ export const GATE_EXAM_WINDOW = [
 export const GOAPS_ALERT = {
   id: 'goaps-2026',
   title: 'GOAPS scrutiny closes Nov 30',
-  body: 'Verify GOAPS application status — scrutiny defect rectification closes Nov 30, 2026.',
+  body: 'Verify your application status — scrutiny defects close Nov 30.',
   lastVisibleDate: '2026-11-30',
 };
 

@@ -11,20 +11,20 @@ interface CalendarViewProps {
   onOpenPhase2: () => void;
 }
 
-const DOT_CLASS: Record<DayStatus, string> = {
-  done: 'bg-success',
-  partial: 'bg-warn',
-  backlog: 'bg-warn',
-  upcoming: 'bg-faint',
-  today: 'bg-accent',
-};
-
-const STATUS_LABEL: Record<DayStatus, string> = {
-  done: 'Done',
-  partial: 'Partial',
-  backlog: 'Backlog',
-  upcoming: 'Upcoming',
-  today: 'Today',
+const STATUS_DOT: Record<DayStatus, React.ReactNode> = {
+  done: <span className="h-2 w-2 rounded-full bg-ink" />,
+  partial: (
+    <span
+      className="h-2 w-2 rounded-full border"
+      style={{
+        borderColor: 'var(--accent)',
+        background: 'linear-gradient(90deg, var(--accent) 50%, transparent 50%)',
+      }}
+    />
+  ),
+  backlog: <span className="h-2 w-2 rounded-full bg-accent" />,
+  upcoming: <span className="h-2 w-2 rounded-full border border-rule" />,
+  today: <span className="h-2 w-2 rounded-full border border-ink" />,
 };
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
@@ -48,89 +48,72 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     );
 
   return (
-    <div className="space-y-4">
+    <div>
       <header>
-        <h1 className="text-[22px] font-bold tracking-[-0.025em] text-ink sm:text-[24px]">
-          December Sprint
-        </h1>
-        <p className="mt-0.5 text-[13px] text-muted">
-          Nov 29 → Dec 31 · 33 days · Tier 1 + Tier 2 with the full PYQ set
+        <h1 className="display text-[30px] leading-tight text-ink sm:text-[34px]">December</h1>
+        <p className="lede mt-1 text-secondary">
+          Nov 29 – Dec 31 · 33 days · Tier 1 and 2 with the full PYQ set.
         </p>
       </header>
 
-      <div className="-mx-1 flex flex-wrap gap-1.5 px-1">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-rule py-2.5">
         {domains.map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setDomain(item)}
-            className={`smooth min-h-[38px] rounded-full border px-3 text-[11.5px] font-semibold active:scale-[0.97] ${
+            className={`text-[12px] underline-offset-4 ${
               domain === item
-                ? 'border-accent-border bg-accent-soft text-accent'
-                : 'border-hairline bg-inset text-muted hover:text-ink'
+                ? 'font-medium text-ink underline decoration-ink'
+                : 'text-secondary hover:text-ink'
             }`}
           >
-            {item === 'All' ? 'All weeks' : item}
+            {item === 'All' ? 'All' : item}
           </button>
         ))}
+        <span className="num ml-auto hidden text-[10.5px] uppercase tracking-[0.08em] text-muted sm:inline">Tap a day</span>
       </div>
 
-      <div className="space-y-2.5">
+      <div>
         {visibleWeeks.map((week) => {
           const stats = getWeekStats(store.state, week.week);
           const isOpen = openWeeks.includes(week.week);
           const plans = DAY_PLANS.filter((plan) => plan.week === week.week);
 
           return (
-            <section key={week.week} className="card overflow-hidden">
+            <section key={week.week}>
               <button
                 type="button"
                 onClick={() => toggleWeek(week.week)}
                 aria-expanded={isOpen}
-                className="smooth flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-inset active:scale-[0.995]"
+                className="flex w-full items-baseline justify-between gap-3 border-b border-rule py-3 text-left"
               >
-                <span className="num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-inset text-[11px] font-bold text-muted">
-                  {week.week}
-                </span>
-
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-[13.5px] font-semibold tracking-[-0.01em] text-ink">
+                <span className="flex min-w-0 items-baseline gap-3">
+                  <span className="num shrink-0 text-[10.5px] uppercase tracking-[0.08em] text-muted">
+                    W{String(week.week).padStart(2, '0')}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[14.5px] font-medium leading-snug text-ink">
                       {week.title}
                     </span>
-                    <span className="num text-[10.5px] text-faint">{week.range}</span>
-                  </span>
-                  <span className="mt-1 flex items-center gap-2">
-                    <span className="h-1 w-full max-w-[110px] overflow-hidden rounded-full bg-inset">
-                      <span
-                        className="block h-full rounded-full bg-accent smooth"
-                        style={{
-                          width: `${
-                            stats.pyqTarget > 0
-                              ? Math.min(100, Math.round((stats.pyqSolved / stats.pyqTarget) * 100))
-                              : 0
-                          }%`,
-                        }}
-                      />
-                    </span>
-                    <span className="num text-[10.5px] text-faint">
-                      {stats.pyqSolved}/{stats.pyqTarget} PYQs
-                    </span>
-                    <span className="hidden text-[10.5px] text-faint sm:inline">
-                      · {stats.daysDone}/{stats.daysTotal} days
-                    </span>
+                    <span className="num mt-0.5 block text-[10.5px] text-muted">{week.range}</span>
                   </span>
                 </span>
 
-                <span className="flex shrink-0 items-center gap-2">
+                <span className="flex shrink-0 items-baseline gap-3">
+                  <span className="num text-[10.5px] text-muted">
+                    {stats.pyqSolved}/{stats.pyqTarget} · {stats.daysDone}/{stats.daysTotal}d
+                  </span>
                   <ChevronDown
-                    className={`smooth h-4 w-4 text-faint ${isOpen ? 'rotate-180' : ''}`}
+                    className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ease-out ${
+                      isOpen ? 'rotate-180' : ''
+                    }`}
                   />
                 </span>
               </button>
 
               {isOpen && (
-                <div className="border-t border-hairline">
+                <div className="border-b border-rule">
                   {plans.map((plan) => {
                     const status = getDayStatus(store.state, plan, today);
                     const progress = getProgress(store.state, plan.date);
@@ -141,34 +124,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                         key={plan.date}
                         type="button"
                         onClick={() => onSelectDate(plan.date)}
-                        className={`smooth flex w-full items-center gap-2.5 border-b border-hairline px-4 py-2.5 text-left last:border-b-0 hover:bg-inset active:scale-[0.995] ${
-                          isToday ? 'bg-accent-soft' : ''
-                        }`}
+                        className="flex w-full items-center gap-3 border-b border-rule py-2.5 pl-1 text-left last:border-b-0 hover:bg-surface"
                       >
                         <span
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_CLASS[status]}`}
-                          aria-label={STATUS_LABEL[status]}
-                        />
-                        <span className="num w-[54px] shrink-0 text-[11px] text-muted">
-                          {plan.weekday} {formatShortDate(plan.date).split(' ')[1]}
+                          className={`num w-[74px] shrink-0 whitespace-nowrap text-[11px] ${
+                            isToday ? 'font-semibold text-ink' : 'text-secondary'
+                          }`}
+                        >
+                          {plan.weekday} {formatShortDate(plan.date)}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[12.5px] font-medium text-ink">
-                            {plan.headline}
-                          </span>
-                          <span className="block truncate text-[10.5px] text-faint">
-                            {plan.subject}
-                          </span>
+                        <span
+                          className={`min-w-0 flex-1 truncate text-[13px] ${
+                            status === 'done' ? 'text-muted' : 'text-ink'
+                          }`}
+                        >
+                          {plan.headline}
                         </span>
                         <span
                           className={`num shrink-0 text-[10.5px] ${
-                            progress.pyqSolved >= plan.pyqTarget
-                              ? 'font-semibold text-success'
-                              : 'text-faint'
+                            progress.pyqSolved >= plan.pyqTarget ? 'text-ink' : 'text-muted'
                           }`}
                         >
                           {progress.pyqSolved}/{plan.pyqTarget}
                         </span>
+                        {STATUS_DOT[status]}
                       </button>
                     );
                   })}
@@ -179,21 +158,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-[10.5px] text-faint">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" /> Done
+      <div className="mt-5 flex items-baseline justify-between">
+        <span className="text-[11px] text-muted">
+          Hollow = upcoming · half = partial · solid = complete
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-warn" /> Partial / backlog
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-faint" /> Upcoming
-        </span>
-        <span className="ml-auto">Tap a day to open it</span>
         <button
           type="button"
           onClick={onOpenPhase2}
-          className="smooth font-semibold text-accent hover:text-ink active:scale-[0.98]"
+          className="text-[12.5px] text-secondary underline decoration-rule underline-offset-2 hover:text-ink"
         >
           Phase 2 plan →
         </button>

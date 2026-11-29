@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { BarChart3, NotebookPen, Plus } from 'lucide-react';
 import { GateStore } from '../../hooks/useGateStore';
 import { MistakeLog } from './MistakeLog';
 import { MistakeSheet } from './MistakeSheet';
@@ -17,61 +16,52 @@ export const MistakesView: React.FC<MistakesViewProps> = ({ store }) => {
   const revisionCount = store.state.mistakes.filter((entry) => entry.needsRevision).length;
 
   return (
-    <div className="space-y-3">
-      <header>
-        <h1 className="text-[22px] font-bold tracking-[-0.025em] text-ink sm:text-[24px]">
-          Mistakes & Mocks
-        </h1>
-        <p className="mt-0.5 text-[13px] text-muted">
-          The two artefacts that turn practice into marks.
-        </p>
+    <div>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="display text-[30px] leading-tight text-ink sm:text-[34px]">Log</h1>
+          <p className="lede mt-1 text-secondary">
+            Mistakes and mock scores — the two records that move marks.
+          </p>
+        </div>
+        <button type="button" onClick={() => setFormOpen(true)} className="btn-line">
+          + Record {tab === 'mistakes' ? 'mistake' : 'test'}
+        </button>
       </header>
 
-      <div
-        className="sticky top-14 z-20 -mx-4 flex items-center gap-2 border-b border-hairline px-4 py-2 backdrop-blur-xl sm:-mx-6 sm:px-6"
-        style={{ backgroundColor: 'var(--nav-bg)' }}
-      >
-        <div className="flex w-full items-center gap-0.5 rounded-control border border-hairline bg-inset p-0.5 sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setTab('mistakes')}
-            className={`smooth inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-[9px] px-3 text-[12px] font-semibold active:scale-[0.98] sm:flex-none ${
-              tab === 'mistakes' ? 'bg-card text-ink' : 'text-muted hover:text-ink'
-            }`}
-          >
-            <NotebookPen className="h-3.5 w-3.5" />
-            Mistakes
-            {revisionCount > 0 && (
-              <span className="num rounded-full bg-warn-soft px-1.5 text-[10px] font-bold text-warn">
-                {revisionCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('mocks')}
-            className={`smooth inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-[9px] px-3 text-[12px] font-semibold active:scale-[0.98] sm:flex-none ${
-              tab === 'mocks' ? 'bg-card text-ink' : 'text-muted hover:text-ink'
-            }`}
-          >
-            <BarChart3 className="h-3.5 w-3.5" />
-            Mocks
-            {store.state.mocks.length > 0 && (
-              <span className="num rounded-full bg-inset px-1.5 text-[10px] font-bold text-muted">
-                {store.state.mocks.length}
-              </span>
-            )}
-          </button>
+      <div className="mt-5 flex items-baseline justify-between border-b border-rule">
+        <div className="flex gap-6">
+          {(
+            [
+              { id: 'mistakes', label: 'Mistakes' },
+              { id: 'mocks', label: 'Mocks' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              aria-current={tab === item.id ? 'page' : undefined}
+              className={`-mb-px border-b-2 pb-2 text-[13px] transition-colors duration-150 ease-out ${
+                tab === item.id
+                  ? 'border-accent font-medium text-ink'
+                  : 'border-transparent text-secondary hover:text-ink'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
-
-        <button type="button" onClick={() => setFormOpen(true)} className="btn ml-auto shrink-0 px-3">
-          <Plus className="h-4 w-4" />
-          <span className="hidden sm:inline">{tab === 'mistakes' ? 'Log mistake' : 'Log test'}</span>
-          <span className="sm:hidden">{tab === 'mistakes' ? 'Mistake' : 'Test'}</span>
-        </button>
+        <span className="num pb-2 text-[10.5px] uppercase tracking-[0.08em] text-muted">
+          {tab === 'mistakes'
+            ? `${revisionCount} to revise`
+            : `${store.state.mocks.length} logged`}
+        </span>
       </div>
 
-      {tab === 'mistakes' ? <MistakeLog store={store} /> : <MockTracker store={store} />}
+      <div className="mt-4">
+        {tab === 'mistakes' ? <MistakeLog store={store} /> : <MockTracker store={store} />}
+      </div>
 
       <MistakeSheet
         open={formOpen && tab === 'mistakes'}

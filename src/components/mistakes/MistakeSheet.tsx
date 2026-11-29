@@ -14,13 +14,6 @@ const SUBJECTS = [...SYLLABUS_BLUEPRINT.map((row) => row.subject), 'Other'];
 const TYPES: QuestionType[] = ['MCQ', 'NAT', 'MSQ'];
 const REASONS: FailureReason[] = ['Concept Gap', 'Silly Calc', 'Missed Edge Case', 'MSQ Trap'];
 
-const chipClass = (active: boolean) =>
-  `smooth min-h-[44px] rounded-full border px-3 text-[12px] font-semibold active:scale-[0.97] ${
-    active
-      ? 'border-accent-border bg-accent-soft text-accent'
-      : 'border-hairline bg-inset text-muted hover:text-ink'
-  }`;
-
 export const MistakeSheet: React.FC<MistakeSheetProps> = ({ open, onClose, onSave }) => {
   const [subject, setSubject] = useState(SUBJECTS[0]);
   const [source, setSource] = useState('');
@@ -56,6 +49,13 @@ export const MistakeSheet: React.FC<MistakeSheetProps> = ({ open, onClose, onSav
     onClose();
   };
 
+  const segClass = (active: boolean) =>
+    `min-h-[38px] flex-1 border px-2 text-[12px] transition-colors duration-150 ease-out ${
+      active
+        ? 'border-ink bg-ink text-canvas'
+        : 'border-rule text-secondary hover:border-ink hover:text-ink'
+    }`;
+
   return (
     <Sheet
       open={open}
@@ -63,7 +63,7 @@ export const MistakeSheet: React.FC<MistakeSheetProps> = ({ open, onClose, onSav
         reset();
         onClose();
       }}
-      title="Log a mistake"
+      title="Record a mistake"
       description="Fifteen seconds now saves the same error in February."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -94,42 +94,44 @@ export const MistakeSheet: React.FC<MistakeSheetProps> = ({ open, onClose, onSav
             type="text"
             value={source}
             onChange={(event) => setSource(event.target.value)}
-            placeholder="PYQ 2019 · Mock #3 · GO Class Q12"
+            placeholder="PYQ 2019 · Mock 3 · GO Q12"
             className="field mt-1.5"
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <span className="eyebrow">Question type</span>
-            <div className="mt-1.5 flex gap-1.5">
-              {TYPES.map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => setQuestionType(type)}
-                  className={`${chipClass(questionType === type)} num flex-1`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
+        <div>
+          <span className="eyebrow">Question type</span>
+          <div className="mt-1.5 flex">
+            {TYPES.map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setQuestionType(type)}
+                className={`${segClass(questionType === type)} num -ml-px first:ml-0`}
+              >
+                {type}
+              </button>
+            ))}
           </div>
+        </div>
 
-          <div>
-            <span className="eyebrow">Failure reason</span>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {REASONS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setReason(item)}
-                  className={chipClass(reason === item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
+        <div>
+          <span className="eyebrow">Reason</span>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {REASONS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => setReason(item)}
+                className={`min-h-[36px] border px-2.5 text-[12px] transition-colors duration-150 ease-out ${
+                  reason === item
+                    ? 'border-ink bg-ink text-canvas'
+                    : 'border-rule text-secondary hover:border-ink hover:text-ink'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -148,14 +150,14 @@ export const MistakeSheet: React.FC<MistakeSheetProps> = ({ open, onClose, onSav
           />
         </div>
 
-        {error && <p className="text-[12px] text-danger">{error}</p>}
+        {error && <p className="text-[12px] text-ink">{error}</p>}
 
-        <div className="sticky bottom-0 -mx-5 -mb-5 mt-1 flex gap-2 border-t border-hairline bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
-          <button type="button" onClick={onClose} className="btn-ghost flex-1">
+        <div className="-mx-5 -mb-5 flex gap-2 border-t border-rule px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+          <button type="button" onClick={onClose} className="btn-line flex-1">
             Cancel
           </button>
           <button type="submit" className="btn flex-1">
-            Save mistake
+            Save
           </button>
         </div>
       </form>

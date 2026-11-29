@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CalendarClock, Check, Flag, Moon, Target } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { GATE_EXAM_WINDOW } from '../../data/gateSchedule';
 import { PHASE2_MILESTONES } from '../../data/gateSyllabus';
 import { GateStore } from '../../hooks/useGateStore';
@@ -25,99 +25,54 @@ export const Phase2View: React.FC<Phase2ViewProps> = ({ store }) => {
     return count;
   }, [store.state.phase2Milestones]);
 
-  const overallPct = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
-
   return (
-    <div className="space-y-4">
+    <div>
       <header>
-        <h1 className="text-[22px] font-bold tracking-[-0.025em] text-ink sm:text-[24px]">
-          Phase 2 · Mock Sprint
-        </h1>
-        <p className="mt-0.5 text-[13px] text-muted">
-          Jan 1 → Feb 5, 2027 · 9–10 hrs/day · subject tests, alternate-day FLTs, mistake lock-in
+        <h1 className="display text-[30px] leading-tight text-ink sm:text-[34px]">Phase 2</h1>
+        <p className="lede mt-1 text-secondary">
+          Jan 1 – Feb 5 · 9–10 hrs/day · subject tests, alternate-day FLTs, mistake lock-in.
         </p>
       </header>
 
-      <section className="card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Flag className="h-4 w-4 text-accent" />
-            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-ink">
-              Sprint readiness
-            </h2>
-          </div>
-          <span className="num text-[11.5px] text-muted">
-            <span className="font-semibold text-ink">{doneItems}</span>/{totalItems} milestones
-          </span>
-        </div>
+      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-y border-rule py-2.5">
+        <span className="num text-[10.5px] uppercase tracking-[0.08em] text-muted">
+          {GATE_EXAM_WINDOW.map((date: string) => formatShortDate(date)).join(' · ')}
+        </span>
+        <span className="num text-[10.5px] uppercase tracking-[0.08em] text-muted">
+          {doneItems}/{totalItems} milestones
+        </span>
+      </div>
 
-        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-inset">
-          <div className="h-full bg-accent smooth" style={{ width: `${overallPct}%` }} />
-        </div>
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[12px] text-secondary">
+        <span>
+          Band <span className="num text-ink">60–70</span>
+        </span>
+        <span>Primary countdown Feb 6</span>
+        <span>Sleep 7:00 AM / 12:00 AM</span>
+      </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <div className="inset px-3 py-2.5">
-            <div className="flex items-center gap-1.5">
-              <CalendarClock className="h-3.5 w-3.5 text-accent" />
-              <span className="eyebrow">Exam window</span>
-            </div>
-            <div className="num mt-1 text-[11.5px] leading-relaxed text-ink">
-              {GATE_EXAM_WINDOW.map((date: string) => formatShortDate(date)).join(' · ')}
-            </div>
-            <div className="mt-1 text-[10.5px] text-faint">Primary countdown: Feb 6, 2027</div>
-          </div>
-
-          <div className="inset px-3 py-2.5">
-            <div className="flex items-center gap-1.5">
-              <Target className="h-3.5 w-3.5 text-success" />
-              <span className="eyebrow">Score band</span>
-            </div>
-            <div className="num mt-1 text-[15px] font-bold text-ink">60–70 marks</div>
-            <div className="mt-1 flex items-center gap-1 text-[10.5px] text-faint">
-              <Moon className="h-3 w-3" />
-              Sleep locked · wake 7:00 AM, bed by 12:00 AM
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="space-y-2.5">
+      <div>
         {PHASE2_MILESTONES.map((milestone, milestoneIndex) => {
           const milestoneDone = milestone.items.filter(
             (_, index) => store.state.phase2Milestones[`${milestone.id}:${index}`]
           ).length;
-          const complete = milestoneDone === milestone.items.length;
 
           return (
-            <section
-              key={milestone.id}
-              className={`card overflow-hidden ${complete ? 'border-success-border' : ''}`}
-            >
-              <div className="flex items-start gap-3 border-b border-hairline px-4 py-3">
-                <span
-                  className={`num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
-                    complete ? 'bg-success-soft text-success' : 'bg-inset text-muted'
-                  }`}
-                >
-                  {milestoneIndex + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    <h2 className="text-[13.5px] font-semibold tracking-[-0.01em] text-ink">
-                      {milestone.title}
-                    </h2>
-                    <span className="num text-[10px] text-faint">{milestone.window}</span>
-                  </div>
-                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">
-                    {milestone.detail}
-                  </p>
-                </div>
-                <span className="num shrink-0 text-[10px] text-faint">
+            <section key={milestone.id} className="mt-6">
+              <div className="flex items-baseline justify-between gap-3 border-b border-rule pb-2">
+                <h2 className="flex items-baseline gap-2.5 text-[14.5px] font-medium text-ink">
+                  <span className="num text-[10.5px] text-muted">
+                    {String(milestoneIndex + 1).padStart(2, '0')}
+                  </span>
+                  {milestone.title}
+                </h2>
+                <span className="num shrink-0 text-[10px] text-muted">
                   {milestoneDone}/{milestone.items.length}
                 </span>
               </div>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-secondary">{milestone.detail}</p>
 
-              <div>
+              <div className="mt-1">
                 {milestone.items.map((item, itemIndex) => {
                   const key = `${milestone.id}:${itemIndex}`;
                   const checked = Boolean(store.state.phase2Milestones[key]);
@@ -128,20 +83,21 @@ export const Phase2View: React.FC<Phase2ViewProps> = ({ store }) => {
                       type="button"
                       onClick={() => store.actions.toggleMilestone(key)}
                       aria-pressed={checked}
-                      className="smooth flex min-h-[44px] w-full items-start gap-2.5 border-b border-hairline px-4 py-2.5 text-left last:border-b-0 hover:bg-inset active:scale-[0.995]"
+                      className="flex w-full items-start gap-3 border-b border-rule py-3 text-left"
                     >
                       <span
-                        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border smooth ${
+                        className={`mt-[2px] flex h-[16px] w-[16px] shrink-0 items-center justify-center border-[1.5px] transition-colors duration-150 ease-out ${
                           checked
-                            ? 'border-success bg-success text-white'
-                            : 'border-hairline-strong bg-inset text-transparent'
+                            ? 'border-ink bg-ink text-canvas'
+                            : 'border-rule text-transparent'
                         }`}
+                        style={{ borderRadius: '2px' }}
                       >
-                        <Check className="h-3 w-3 stroke-[3]" />
+                        <Check className="h-2.5 w-2.5 stroke-[2.5]" />
                       </span>
                       <span
-                        className={`text-[12.5px] leading-relaxed ${
-                          checked ? 'text-faint' : 'text-ink'
+                        className={`text-[13px] leading-relaxed ${
+                          checked ? 'text-muted line-through' : 'text-ink'
                         }`}
                       >
                         {item}
@@ -155,10 +111,9 @@ export const Phase2View: React.FC<Phase2ViewProps> = ({ store }) => {
         })}
       </div>
 
-      <p className="px-1 text-[11.5px] leading-relaxed text-faint">
-        <span className="font-semibold text-muted">Phase 1 exit criteria:</span> finish Week 5 by Dec
-        31 with the full 2010–2026 PYQ set attempted. Phase 2 starts Jan 1 with zero new Tier 3
-        topics.
+      <p className="mt-5 text-[12px] leading-relaxed text-muted">
+        Phase 1 exit: finish Week 5 by Dec 31 with the full PYQ set attempted. Phase 2 opens Jan 1
+        with no new Tier 3 topics.
       </p>
     </div>
   );

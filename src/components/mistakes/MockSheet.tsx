@@ -9,13 +9,6 @@ interface MockSheetProps {
   onSave: (entry: MockEntry) => void;
 }
 
-const chipClass = (active: boolean) =>
-  `smooth min-h-[44px] rounded-full border px-3.5 text-[12px] font-semibold active:scale-[0.97] ${
-    active
-      ? 'border-accent-border bg-accent-soft text-accent'
-      : 'border-hairline bg-inset text-muted hover:text-ink'
-  }`;
-
 export const MockSheet: React.FC<MockSheetProps> = ({ open, onClose, onSave }) => {
   const [date, setDate] = useState(getTodayISO());
   const [name, setName] = useState('');
@@ -27,6 +20,13 @@ export const MockSheet: React.FC<MockSheetProps> = ({ open, onClose, onSave }) =
   const [nat, setNat] = useState('');
   const [msq, setMsq] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const segClass = (active: boolean) =>
+    `min-h-[38px] flex-1 border px-2 text-[12px] transition-colors duration-150 ease-out ${
+      active
+        ? 'border-ink bg-ink text-canvas'
+        : 'border-rule text-secondary hover:border-ink hover:text-ink'
+    }`;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -52,7 +52,9 @@ export const MockSheet: React.FC<MockSheetProps> = ({ open, onClose, onSave }) =
       name: name.trim(),
       type,
       score: Math.max(-33, Math.min(100, scoreNum)),
-      accuracy: Number.isNaN(parseFloat(accuracy)) ? 0 : Math.max(0, Math.min(100, parseFloat(accuracy))),
+      accuracy: Number.isNaN(parseFloat(accuracy))
+        ? 0
+        : Math.max(0, Math.min(100, parseFloat(accuracy))),
       attempted: toInt(attempted),
       mcq: toInt(mcq),
       nat: toInt(nat),
@@ -74,24 +76,24 @@ export const MockSheet: React.FC<MockSheetProps> = ({ open, onClose, onSave }) =
     <Sheet
       open={open}
       onClose={onClose}
-      title="Log a test"
-      description="Score, accuracy, and the MCQ / NAT / MSQ split."
+      title="Record a test"
+      description="Score, accuracy and the MCQ / NAT / MSQ split."
     >
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div className="flex gap-1.5">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="flex">
           {(['FLT', 'Subject'] as MockType[]).map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setType(item)}
-              className={`${chipClass(type === item)} flex-1`}
+              className={`${segClass(type === item)} -ml-px first:ml-0`}
             >
-              {item === 'FLT' ? 'Full-Length Test' : 'Subject Test'}
+              {item === 'FLT' ? 'Full-length' : 'Subject'}
             </button>
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="mock-date" className="eyebrow">
               Date
@@ -133,13 +135,13 @@ export const MockSheet: React.FC<MockSheetProps> = ({ open, onClose, onSave }) =
             type="text"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="GO Classes FLT #4"
+            placeholder="GO Classes FLT 4"
             className="field mt-1.5"
             required
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3">
           <div>
             <label htmlFor="mock-acc" className="eyebrow">
               Accuracy %
@@ -175,13 +177,13 @@ export const MockSheet: React.FC<MockSheetProps> = ({ open, onClose, onSave }) =
 
         <div>
           <span className="eyebrow">Question split</span>
-          <div className="mt-1.5 grid grid-cols-3 gap-2">
+          <div className="mt-1.5 flex">
             {[
               { id: 'mcq', label: 'MCQ', value: mcq, set: setMcq },
               { id: 'nat', label: 'NAT', value: nat, set: setNat },
               { id: 'msq', label: 'MSQ', value: msq, set: setMsq },
             ].map((field) => (
-              <div key={field.id}>
+              <div key={field.id} className="-ml-px flex-1 first:ml-0">
                 <label htmlFor={`mock-${field.id}`} className="sr-only">
                   {field.label}
                 </label>
@@ -193,20 +195,21 @@ export const MockSheet: React.FC<MockSheetProps> = ({ open, onClose, onSave }) =
                   onChange={(event) => field.set(event.target.value)}
                   placeholder={field.label}
                   className="field num text-center"
+                  style={{ borderRadius: 0 }}
                 />
               </div>
             ))}
           </div>
         </div>
 
-        {error && <p className="text-[12px] text-danger">{error}</p>}
+        {error && <p className="text-[12px] text-ink">{error}</p>}
 
-        <div className="sticky bottom-0 -mx-5 -mb-5 mt-1 flex gap-2 border-t border-hairline bg-card px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
-          <button type="button" onClick={onClose} className="btn-ghost flex-1">
+        <div className="-mx-5 -mb-5 flex gap-2 border-t border-rule px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+          <button type="button" onClick={onClose} className="btn-line flex-1">
             Cancel
           </button>
           <button type="submit" className="btn flex-1">
-            Save test
+            Save
           </button>
         </div>
       </form>

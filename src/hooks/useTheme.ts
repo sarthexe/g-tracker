@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type Theme = 'dark' | 'light';
+export type Theme = 'paper' | 'ink';
 
 const THEME_KEY = 'gate2027_theme';
 
 function readTheme(): Theme {
   try {
     const stored = window.localStorage.getItem(THEME_KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
+    if (stored === 'ink' || stored === 'dark') return 'ink';
+    if (stored === 'paper' || stored === 'light') return 'paper';
   } catch {
     // ignore
   }
-  return 'dark';
+  return 'paper';
 }
 
 function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute('data-theme', theme);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#F8F8FA' : '#0A0A0C');
+  if (meta) meta.setAttribute('content', theme === 'ink' ? '#161513' : '#F5F3EE');
 }
 
 export interface ThemeApi {
@@ -40,7 +41,7 @@ export function useTheme(): ThemeApi {
 
   const setTheme = useCallback((next: Theme) => setThemeState(next), []);
   const toggleTheme = useCallback(
-    () => setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark')),
+    () => setThemeState((prev) => (prev === 'paper' ? 'ink' : 'paper')),
     []
   );
 
