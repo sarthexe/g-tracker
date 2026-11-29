@@ -2,6 +2,7 @@ import React from 'react';
 import { CalendarDays, LayoutDashboard, NotebookPen, PenLine } from 'lucide-react';
 import { ViewId } from '../../types';
 import { Theme } from '../../hooks/useTheme';
+import { SyncStatus } from '../../hooks/useCloudSync';
 
 interface NavItem {
   id: ViewId;
@@ -27,7 +28,19 @@ interface AppHeaderProps {
   daysToExam: number;
   theme: Theme;
   onSetTheme: (theme: Theme) => void;
+  signedIn: boolean;
+  syncStatus: SyncStatus;
+  syncLabel: string;
 }
+
+const SYNC_DOT: Record<SyncStatus, string> = {
+  disabled: 'bg-muted',
+  'signed-out': 'bg-muted',
+  idle: 'border border-ink',
+  syncing: 'border border-ink',
+  synced: 'bg-ink',
+  error: 'bg-accent',
+};
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
   activeView,
@@ -36,6 +49,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   daysToExam,
   theme,
   onSetTheme,
+  signedIn,
+  syncStatus,
+  syncLabel,
 }) => (
   <>
     <header className="sticky top-0 z-40 bg-canvas">
@@ -81,9 +97,13 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <button
             type="button"
             onClick={onOpenData}
-            className="num inline-flex h-9 items-center px-1 text-[11px] uppercase tracking-[0.08em] text-secondary hover:text-ink"
+            title={signedIn ? syncLabel : 'Backup, sync and settings'}
+            className="num inline-flex h-9 items-center gap-1.5 px-1 text-[11px] uppercase tracking-[0.08em] text-secondary hover:text-ink"
           >
             Data
+            {signedIn && (
+              <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${SYNC_DOT[syncStatus]}`} />
+            )}
           </button>
         </div>
       </div>

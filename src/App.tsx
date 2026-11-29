@@ -8,6 +8,8 @@ import { Phase2View } from './components/plan/Phase2View';
 import { SyllabusView } from './components/syllabus/SyllabusView';
 import { TodayView } from './components/today/TodayView';
 import { DAY_PLANS, GATE_EXAM_DATE, GOAPS_ALERT } from './data/gateSchedule';
+import { useAuth } from './hooks/useAuth';
+import { describeSync, useCloudSync } from './hooks/useCloudSync';
 import { useGateStore } from './hooks/useGateStore';
 import { useTheme } from './hooks/useTheme';
 import { ViewId } from './types';
@@ -29,7 +31,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 export const App: React.FC = () => {
   const store = useGateStore();
+  const auth = useAuth();
+  const cloud = useCloudSync(auth.user, store.state, store.actions.importState);
   const { theme, setTheme } = useTheme();
+
   const [activeView, setActiveView] = useState<ViewId>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => clampToSprint(getTodayISO()));
   const [dataOpen, setDataOpen] = useState(false);
@@ -72,6 +77,8 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [dataOpen]);
 
+  const syncLabel = describeSync(cloud.status, cloud.lastSyncedAt);
+
   return (
     <div className="min-h-screen bg-canvas">
       <AppHeader
@@ -81,6 +88,9 @@ export const App: React.FC = () => {
         daysToExam={daysToExam}
         theme={theme}
         onSetTheme={setTheme}
+        signedIn={Boolean(auth.email)}
+        syncStatus={cloud.status}
+        syncLabel={syncLabel}
       />
 
       <main className="mx-auto w-full max-w-ledger px-5 pb-24 pt-5 sm:px-6 md:pb-16 md:pt-7">
@@ -119,6 +129,18 @@ export const App: React.FC = () => {
         onReset={store.actions.resetProgress}
         theme={theme}
         onSetTheme={setTheme}
+        account={{
+          configured: auth.configured,
+          email: auth.email,
+          loading: auth.loading,
+          status: cloud.status,
+          lastSyncedAt: cloud.lastSyncedAt,
+          error: cloud.error,
+          onSignIn: auth.signIn,
+          onSignUp: auth.signUp,
+          onSignOut: () => void auth.signOut(),
+          onSyncNow: cloud.syncNow,
+        }}
       />
     </div>
   );

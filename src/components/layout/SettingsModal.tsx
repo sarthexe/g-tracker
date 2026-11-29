@@ -1,13 +1,23 @@
 import React, { useRef, useState } from 'react';
 import { GateState } from '../../types';
-import {
-  downloadBackup,
-  getLegacyKeyCount,
-  getStorageBytes,
-  parseBackup,
-} from '../../data/storage';
+import { downloadBackup, getLegacyKeyCount, getStorageBytes, parseBackup } from '../../data/storage';
 import { Theme } from '../../hooks/useTheme';
+import { describeSync, SyncStatus } from '../../hooks/useCloudSync';
+import { AuthResult } from '../../hooks/useAuth';
 import { Sheet } from '../ui/Sheet';
+
+export interface AccountPanel {
+  configured: boolean;
+  email: string | null;
+  loading: boolean;
+  status: SyncStatus;
+  lastSyncedAt: string | null;
+  error: string | null;
+  onSignIn: (email: string, password: string) => Promise<AuthResult>;
+  onSignUp: (email: string, password: string) => Promise<AuthResult>;
+  onSignOut: () => void;
+  onSyncNow: () => void;
+}
 
 interface SettingsModalProps {
   open: boolean;
@@ -17,6 +27,7 @@ interface SettingsModalProps {
   onReset: () => void;
   theme: Theme;
   onSetTheme: (theme: Theme) => void;
+  account: AccountPanel;
 }
 
 type Feedback = { ok: boolean; text: string } | null;
@@ -29,10 +40,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onReset,
   theme,
   onSetTheme,
+  account,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authInfo, setAuthInfo] = useState<string | null>(null);
 
   const legacyKeys = getLegacyKeyCount();
   const storageKb = (getStorageBytes() / 1024).toFixed(1);
@@ -72,29 +90,150 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setFeedback({ ok: true, text: 'Progress cleared. Seed plan restored.' });
   };
 
+  const handleAuth = async (kind: 'signin' | 'signup') => {
+    if (!email.trim() || password.length < 6) {
+      setAuthError('Email and a 6+ character password, please.');
+      return;
+    }
+
+    setAuthBusy(true);
+    setAuthError(null);
+    setAuthInfo(null);
+
+    const result =
+      kind === 'signin' ? await account.onSignIn(email, password) : await account.onSignUp(email, password);
+
+    setAuthBusy(false);
+
+    if (result.error) {
+      setAuthError(result.error);
+      return;
+    }
+    if (result.needsConfirmation) {
+      setAuthInfo(`Check ${email.trim()} for the confirmation link, then sign in.`);
+      return;
+    }
+    setPassword('');
+  };
+
+  const syncLabel = describeSync(account.status, account.lastSyncedAt);
+
   return (
     <Sheet
       open={open}
       onClose={onClose}
       title="Data"
-      description="Everything stays on this device. Export a file to move it."
+      description="Local-first. Sign in to sync every change across devices."
     >
       <div className="space-y-5">
-        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-y border-rule py-2.5">
+        {/* Account ------------------------------------------------------------ */}
+        <section>
+          <div className="flex items-baseline justify-between">
+            <span className="eyebrow">Sync</span>
+            <span
+              className={`num text-[10px] uppercase tracking-[0.06em] ${
+                account.status === 'error' ? 'text-accent' : 'text-muted'
+              }`}
+            >
+              {syncLabel}
+            </span>
+          </div>
+
+          {!account.configured && (
+            <p className="mt-2 text-[12px] leading-relaxed text-secondary">
+              Cloud sync is not configured in this build. Add{' '}
+              <span className="num text-[11px] text-ink">VITE_SUPABASE_URL</span> and{' '}
+              <span className="num text-[11px] text-ink">VITE_SUPABASE_ANON_KEY</span>, then redeploy.
+            </p>
+          )}
+
+          {account.configured && account.email && (
+            <div className="mt-2">
+              <p className="num text-[12px] text-ink">{account.email}</p>
+              <p className="mt-0.5 text-[11.5px] text-secondary">
+                Every tap pushes within a second; the other device pulls when you open it.
+              </p>
+              {account.error && <p className="mt-1 text-[11.5px] text-accent">{account.error}</p>}
+
+              <div className="mt-2.5 flex gap-2">
+                <button type="button" onClick={account.onSyncNow} className="btn-line flex-1">
+                  Sync now
+                </button>
+                <button
+                  type="button"
+                  onClick={account.onSignOut}
+                  className="px-2 text-[12px] text-secondary hover:text-ink"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
+
+          {account.configured && !account.email && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleAuth('signin');
+              }}
+              className="mt-2 space-y-2"
+            >
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                aria-label="Email"
+                className="field"
+                required
+              />
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Password (6+ characters)"
+                autoComplete="current-password"
+                aria-label="Password"
+                className="field"
+                required
+                minLength={6}
+              />
+
+              {authError && <p className="text-[11.5px] text-accent">{authError}</p>}
+              {authInfo && <p className="text-[11.5px] text-secondary">{authInfo}</p>}
+
+              <div className="flex gap-2 pt-0.5">
+                <button type="submit" disabled={authBusy} className="btn flex-1">
+                  {authBusy ? 'Working…' : 'Sign in'}
+                </button>
+                <button
+                  type="button"
+                  disabled={authBusy}
+                  onClick={() => void handleAuth('signup')}
+                  className="btn-line flex-1"
+                >
+                  Create account
+                </button>
+              </div>
+              <p className="pt-0.5 text-[11px] leading-relaxed text-muted">
+                One account for laptop and phone. Progress stays on this device until you sign in,
+                then the newer side wins.
+              </p>
+            </form>
+          )}
+        </section>
+
+        <div className="border-t border-rule" />
+
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
           <span className="num text-[10.5px] uppercase tracking-[0.08em] text-muted">
             Storage <span className="text-ink">{storageKb} KB</span>
           </span>
           <span className="num text-[10.5px] uppercase tracking-[0.08em] text-muted">
             Days <span className="text-ink">{progressDays}/33</span>
           </span>
-          <span className="num ml-auto text-[10.5px] uppercase tracking-[0.08em] text-muted">
-            v2 ledger
-          </span>
-        </div>
-
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="eyebrow">Theme</span>
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1">
             <button
               type="button"
               onClick={() => onSetTheme('paper')}
@@ -142,7 +281,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div>
               <div className="text-[13px] font-medium text-ink">Reset progress</div>
               <p className="text-[11.5px] text-secondary">
-                Clears blocks, PYQs, mastery, mistakes and mocks.
+                Clears blocks, PYQs, mastery, mistakes and mocks. Syncs that reset too.
               </p>
             </div>
             <div className="flex items-center gap-1.5">

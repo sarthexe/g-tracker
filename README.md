@@ -36,6 +36,24 @@ Warm-paper editorial ledger, not a dashboard. Content sits directly on the canva
 
 Theme choice persists in `gate2027_theme` and is applied by an inline script before first paint.
 
+## Sync (optional)
+
+Local-first: `localStorage` is the working copy, cloud sync is an optional layer. Signed out, nothing leaves the device.
+
+1. In Supabase, run [`supabase/schema.sql`](supabase/schema.sql) — one JSONB row per user with row-level security.
+2. Copy the Project URL and publishable/anon key, then set them for the build:
+   - Vercel → Environment Variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (or `VITE_SUPABASE_PUBLISHABLE_KEY`), then redeploy.
+   - Local: copy `.env.example` to `.env` and restart `npm run dev`.
+3. Open **Data → Sync**, create the account on the laptop, then sign in with the same account on the phone.
+
+Behaviour:
+
+- Every change pushes **~850ms** after you stop tapping, and flushes immediately when the tab is hidden or closed.
+- Pulls on sign-in, tab focus, and every 40s. Last write wins.
+- Reset, imports, mistakes, mocks, mastery and PYQ counts all sync — anything in the state document.
+- The theme stays per-device on purpose.
+- Rows written by the previous (v1) app are ignored; your local state seeds the cloud instead.
+
 ## Run locally
 
 ```bash
